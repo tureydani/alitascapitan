@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(empleado)
+
+  cashMovements        CashMovement[]
+  openedCashSessions   CashSession[]        @relation("CashSessionOpenedBy")
+  closedCashSessions   CashSession[]        @relation("CashSessionClosedBy")
+  inventoryMovements   InventoryMovement[]
+  handledOrders        Order[]              @relation("OrderHandledBy")
+  cancelledOrders      Order[]              @relation("OrderCancelledBy")
+  createdPayments      Payment[]            @relation("PaymentCreatedBy")
+  voidedPayments       Payment[]            @relation("PaymentVoidedBy")
+
+  @@map("users")
+}
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(100)
+  unit      String   @default("unidad") @db.VarChar(10)
+  stock     Decimal? @db.Decimal(10, 3)
+  available Boolean  @default(true)
+  imageUrl  String?  @map("image_url") @db.VarChar(500)
+
+  inventoryMovements InventoryMovement[]
+  presentations      ProductPresentation[]
+
+  @@map("products")
+}
+
+model ProductPresentation {
+  id        Int     @id @default(autoincrement())
+  productId Int     @map("product_id")
+  name      String  @db.VarChar(50)
+  price     Decimal @db.Decimal(10, 2)
+  units     Decimal @default(1) @db.Decimal(10, 3)
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderItems OrderItem[]
+
+  @@unique([productId, name])
+  @@map("product_presentations")
+}
+
+model Customer {
+  id     Int     @id @default(autoincrement())
+  name   String  @db.VarChar(100)
+  nitCi  String? @unique @map("nit_ci") @db.VarChar(20)
+
+  orders Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  customerId   Int?        @map("customer_id")
+  guestName    String?     @map("guest_name")
+  userId       Int         @map("user_id")
+  status       OrderStatus @default(en_preparacion)
+  orderType    OrderType   @default(para_llevar) @map("order_type")
+  discount     Decimal     @default(0) @db.Decimal(10, 2)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  cancelledAt  DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy  Int?        @map("cancelled_by")
+  cancelReason String?     @map("cancel_reason")
+
+  customer           Customer?           @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  handledBy           User                @relation("OrderHandledBy", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cancelledByUser      User?               @relation("OrderCancelledBy", fields: [cancelledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderItems          OrderItem[]
+  inventoryMovements  InventoryMovement[]
+  payments            Payment[]
+
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             Int     @id @default(autoincrement())
+  orderId        Int     @map("order_id")
+  presentationId Int     @map("presentation_id")
+  quantity       Int
+  note           String?
+  unitPrice      Decimal @default(0) @map("unit_price") @db.Decimal(10, 2)
+  units          Decimal @default(0) @db.Decimal(10, 3)
+  description    String  @default("") @db.VarChar(160)
+
+  order        Order                @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  presentation ProductPresentation  @relation(fields: [presentationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model InventoryMovement {
+  id        Int       @id @default(autoincrement())
+  productId Int       @map("product_id")
+  type      StockMove
+  quantity  Decimal   @db.Decimal(10, 3)
+  orderId   Int?      @map("order_id")
+  userId    Int       @map("user_id")
+  reason    String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  product Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user    User    @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@map("inventory_movements")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CashSession {
+  id             Int       @id @default(autoincrement())
+  openedBy       Int       @map("opened_by")
+  openedAt       DateTime  @default(now()) @map("opened_at") @db.Timestamptz(6)
+  openingAmount  Decimal   @default(0) @map("opening_amount") @db.Decimal(10, 2)
+  closedBy       Int?      @map("closed_by")
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz(6)
+  countedAmount  Decimal?  @map("counted_amount") @db.Decimal(10, 2)
+
+  openedByUser  User           @relation("CashSessionOpenedBy", fields: [openedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  closedByUser  User?          @relation("CashSessionClosedBy", fields: [closedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cashMovements CashMovement[]
+  payments      Payment[]
+
+  @@map("cash_sessions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Payment {
+  id            Int           @id @default(autoincrement())
+  orderId       Int           @map("order_id")
+  cashSessionId Int           @default(0) @map("cash_session_id")
+  userId        Int           @map("user_id")
+  method        PaymentMethod @default(efectivo)
+  amount        Decimal       @db.Decimal(10, 2)
+  reference     String?
+  requestKey    String?       @unique @map("request_key") @db.Uuid
+  paidAt        DateTime      @default(now()) @map("paid_at") @db.Timestamptz(6)
+  voidedAt      DateTime?     @map("voided_at") @db.Timestamptz(6)
+  voidedBy      Int?          @map("voided_by")
+  voidReason    String?       @map("void_reason")
+
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cashSession     CashSession @relation(fields: [cashSessionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdByUser   User        @relation("PaymentCreatedBy", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  voidedByUser    User?       @relation("PaymentVoidedBy", fields: [voidedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([cashSessionId])
+  @@index([orderId])
+  @@map("payments")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CashMovement {
+  id            Int      @id @default(autoincrement())
+  cashSessionId Int      @map("cash_session_id")
+  userId        Int      @map("user_id")
+  type          CashMove
+  amount        Decimal  @db.Decimal(10, 2)
+  reason        String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  cashSession CashSession @relation(fields: [cashSessionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user        User        @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([cashSessionId])
+  @@map("cash_movements")
+}
+
+model Settings {
+  id                   Int      @id @default(1)
+  businessName         String   @default("") @map("business_name") @db.VarChar(100)
+  businessAddress      String?  @map("business_address") @db.VarChar(160)
+  businessPhone        String?  @map("business_phone") @db.VarChar(30)
+  footerMessage        String   @default("¡Gracias por su compra! Vuelva pronto.") @map("footer_message") @db.VarChar(160)
+  printEnabled         Boolean  @default(true) @map("print_enabled")
+  autoPrintOnPayment   Boolean  @default(true) @map("auto_print_on_payment")
+  paperWidthMm         Int      @default(80) @map("paper_width_mm")
+  showBusinessAddress  Boolean  @default(true) @map("show_business_address")
+  showBusinessPhone    Boolean  @default(true) @map("show_business_phone")
+  showClientName       Boolean  @default(true) @map("show_client_name")
+  showOrderType        Boolean  @default(true) @map("show_order_type")
+  showPaymentBreakdown Boolean  @default(true) @map("show_payment_breakdown")
+  showFooterMessage    Boolean  @default(true) @map("show_footer_message")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+enum UserRole {
+  admin
+  empleado
+}
+
+enum OrderStatus {
+  en_preparacion
+  entregado
+  cancelado
+}
+
+enum OrderType {
+  para_llevar
+  en_local
+}
+
+enum PaymentMethod {
+  efectivo
+  tarjeta
+  qr
+}
+
+enum CashMove {
+  ingreso
+  egreso
+}
+
+enum StockMove {
+  entrada
+  ajuste
+  venta
+  reversion
+}

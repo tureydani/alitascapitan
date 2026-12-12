@@ -1,0 +1,198 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+/* POS screen only (/admin/pos) — a distinct, faster/tactile skin for the
+   cashier, kept separate from the admin panel's own palette and type. */
+.font-pos-display {
+  font-family: "Fredoka", ui-sans-serif, sans-serif;
+}
+.font-pos-body {
+  font-family: "Inter", ui-sans-serif, sans-serif;
+}
+
+/* Admin dashboard headings/body — same two families as the POS skin, used
+   sparingly here (page title + module cards) rather than site-wide. */
+.font-admin-display {
+  font-family: "Fredoka", ui-sans-serif, sans-serif;
+}
+.font-admin-body {
+  font-family: "Inter", ui-sans-serif, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+
+  --color-bg: #f7f5f2;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f0ebe5;
+  --color-border: #eae4de;
+  --color-border-strong: #d6cec8;
+  --color-primary: #f47721;
+  --color-primary-hover: #e86613;
+  --color-primary-foreground: #171615;
+  --color-text: #171615;
+  --color-text-secondary: #625b55;
+  --color-text-muted: #81766e;
+  --color-success: #14532d;
+  --color-success-icon: #bbf7d0;
+  --color-warning: #b7791f;
+  --color-danger: #d62828;
+  --color-danger-hover: #b91f1f;
+  --color-info: #2563a6;
+  --color-cancelled: #81766e;
+  --color-accent: #ffc857;
+  --color-accent-soft: #fff0d2;
+
+  /* Module-identity chips for the admin dashboard cards — decorative hues,
+     distinct from the semantic success/warning/danger colors above. */
+  --chip-blue-bg: #e7eef6;
+  --chip-blue-fg: #3a6ea5;
+  --chip-green-bg: #e7f1e8;
+  --chip-green-fg: #3f7a52;
+  --chip-gold-bg: #fdf1d9;
+  --chip-gold-fg: #a9780f;
+  --chip-clay-bg: #fbe9e1;
+  --chip-clay-fg: #c15b32;
+  --chip-teal-bg: #e3f1ef;
+  --chip-teal-fg: #2f7b74;
+  --chip-amber-bg: #fdebd3;
+  --chip-amber-fg: #b56a12;
+  --chip-plum-bg: #f1e7ef;
+  --chip-plum-fg: #8c4a78;
+  --chip-slate-bg: #ececea;
+  --chip-slate-fg: #5b5650;
+
+  /* POS-only tokens — same hierarchy and brand rules as --color-*, kept
+     separate because the POS screen is a distinct, more tactile skin. */
+  --pos-bg: #f7f5f2;
+  --pos-surface: #ffffff;
+  --pos-surface-secondary: #f0ebe5;
+  --pos-text: #171615;
+  --pos-text-secondary: #625b55;
+  --pos-text-muted: #81766e;
+  --pos-border: #eae4de;
+  --pos-border-strong: #d6cec8;
+  --pos-primary: #f47721;
+  --pos-primary-hover: #e86613;
+  --pos-accent-bg: #f47721;
+  --pos-accent-text: #171615;
+  --pos-danger: #d62828;
+  --pos-danger-hover: #b91f1f;
+  --pos-danger-soft: #fce8e6;
+  --pos-promo-bg: #fff0d2;
+  --pos-promo-text: #171615;
+  --pos-promo-amount: #171615;
+  --pos-disabled-bg: #eae4de;
+  --pos-disabled-text: #81766e;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #171615;
+  --color-surface: #24201e;
+  --color-surface-secondary: #332c28;
+  --color-border: #3d3530;
+  --color-border-strong: #493f38;
+  --color-primary: #f47721;
+  --color-primary-hover: #ff8a38;
+  --color-primary-foreground: #171615;
+  --color-text: #f5f1ed;
+  --color-text-secondary: #d6cec8;
+  --color-text-muted: #b7aaa0;
+  --color-success: #55b982;
+  --color-success-icon: #ffffff;
+  --color-warning: #e5b454;
+  --color-danger: #f47771;
+  --color-danger-hover: #ef4444;
+  --color-info: #70a9e0;
+  --color-cancelled: #b7aaa0;
+  --color-accent: #ffc857;
+  --color-accent-soft: #493b27;
+
+  /* Module-identity chips (dark equivalents — same hues, adapted for dark surfaces) */
+  --chip-blue-bg: #1f2a38;
+  --chip-blue-fg: #7fb0e0;
+  --chip-green-bg: #1f2e22;
+  --chip-green-fg: #7fcf98;
+  --chip-gold-bg: #332813;
+  --chip-gold-fg: #e3b64a;
+  --chip-clay-bg: #35221b;
+  --chip-clay-fg: #e08a63;
+  --chip-teal-bg: #1c2e2b;
+  --chip-teal-fg: #6fc9bd;
+  --chip-amber-bg: #332512;
+  --chip-amber-fg: #e3a455;
+  --chip-plum-bg: #2e2130;
+  --chip-plum-fg: #cf96bd;
+  --chip-slate-bg: #2a2724;
+  --chip-slate-fg: #c7c0b8;
+
+  /* POS-only tokens (dark equivalents — same hierarchy, inverted surfaces) */
+  --pos-bg: #171615;
+  --pos-surface: #24201e;
+  --pos-surface-secondary: #332c28;
+  --pos-text: #f5f1ed;
+  --pos-text-secondary: #d6cec8;
+  --pos-text-muted: #b7aaa0;
+  --pos-border: #3d3530;
+  --pos-border-strong: #493f38;
+  --pos-primary: #f47721;
+  --pos-primary-hover: #ff8a38;
+  --pos-accent-bg: #f47721;
+  --pos-accent-text: #171615;
+  --pos-danger: #f47771;
+  --pos-danger-hover: #ef4444;
+  --pos-danger-soft: #492522;
+  --pos-promo-bg: #493b27;
+  --pos-promo-text: #f5f1ed;
+  --pos-promo-amount: #ffc857;
+  --pos-disabled-bg: #493f38;
+  --pos-disabled-text: #81766e;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.module-card {
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease,
+    background-color 160ms ease;
+}
+.module-card:hover,
+.module-card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px -12px rgba(23, 22, 21, 0.22), 0 2px 8px rgba(23, 22, 21, 0.06);
+  border-color: var(--color-accent);
+  background-color: var(--color-surface-secondary);
+}
+.module-card:active {
+  transform: translateY(-1px) scale(0.98);
+  box-shadow: 0 6px 14px -6px rgba(23, 22, 21, 0.18);
+}
+.module-card-icon {
+  transition: transform 160ms ease;
+}
+.module-card:hover .module-card-icon,
+.module-card:focus-visible .module-card-icon {
+  transform: scale(1.08) rotate(-2deg);
+}
+[data-theme="dark"] .module-card:hover,
+[data-theme="dark"] .module-card:focus-visible {
+  box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(244, 119, 33, 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-card,
+  .module-card:hover,
+  .module-card:focus-visible,
+  .module-card:active,
+  .module-card-icon,
+  .module-card:hover .module-card-icon,
+  .module-card:focus-visible .module-card-icon {
+    transition: none;
+    transform: none;
+  }
+}

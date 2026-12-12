@@ -1,0 +1,139 @@
+import { Order, Settings } from "@/types/admin";
+
+const paymentMethodLabel: Record<string, string> = {
+  efectivo: "Efectivo",
+  tarjeta: "Tarjeta",
+  qr: "QR",
+};
+
+const orderTypeLabel: Record<string, string> = {
+  para_llevar: "Para llevar",
+  en_local: "En local",
+};
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * Builds a self-contained receipt HTML document and sends it to the
+ * browser's print dialog in a new window. This is the only printing method
+ * that works regardless of hardware: the app runs in the cloud and can
+ * never talk to a printer directly, so the browser on the till — wired to
+ * whatever printer Windows has configured as default (USB or network
+ * thermal included) — has to be the one to print.
+ */
+export function printReceipt(order: Order, settings: Settings): void {
+  // Uses frozen data only (item.description, item.unitPrice, order.discount):
+  // all immutable once the order has an active payment, so a reprint always
+  // matches what was sold even if products were renamed since.
+  const subtotal = order.orderItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const discount = order.discount;
+  const total = Math.max(subtotal - discount, 0);
+  const activePayments = order.payments.filter((p) => !p.voidedAt);
+  const paid = activePayments.reduce((sum, p) => sum + p.amount, 0);
+  const pending = Math.max(total - paid, 0);
+
+  const paymentTotals = new Map<string, number>();
+  for (const p of activePayments) {
+    paymentTotals.set(p.method, (paymentTotals.get(p.method) ?? 0) + p.amount);
+  }
+
+  const status = pending > 0 ? (paid > 0 ? "PAGO PARCIAL" : "PENDIENTE") : "PAGADO";
+  const clientName =
+    order.customerId === null ? order.guestName?.trim() || "Cliente ocasional" : order.customer?.name ?? "Cliente";
+  const createdAt = new Date(order.createdAt);
+
+  const itemsHtml = order.orderItems
+    .map(
+      (item) => `
+        <div class="row">
+          <span>${item.quantity}x ${escapeHtml(item.description)}</span>
+          <span>${(item.unitPrice * item.quantity).toFixed(2)}</span>
+        </div>
+        ${item.note ? `<div class="note">${escapeHtml(item.note)}</div>` : ""}
+      `
+    )
+    .join("");
+
+  const paymentHtml = settings.showPaymentBreakdown
+    ? Array.from(paymentTotals.entries())
+        .map(
+          ([method, amount]) => `
+            <div class="row">
+              <span>${paymentMethodLabel[method] ?? method}</span>
+              <span>${amount.toFixed(2)} Bs</span>
+            </div>
+          `
+        )
+        .join("")
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Comprobante V-${String(order.id).padStart(6, "0")}</title>
+<style>
+  @page { margin: 0; }
+  * { box-sizing: border-box; }
+  body {
+    width: ${settings.paperWidthMm}mm;
+    margin: 0 auto;
+    padding: 4mm;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    color: #000;
+  }
+  h1 { font-size: 14px; text-align: center; margin: 0 0 2px; }
+  .center { text-align: center; }
+  .muted { color: #333; }
+  .row { display: flex; justify-content: space-between; gap: 8px; }
+  .note { padding-left: 8px; font-size: 11px; color: #333; }
+  .divider { border-top: 1px dashed #000; margin: 6px 0; }
+  .total { font-size: 16px; font-weight: bold; }
+  .section-title { font-weight: bold; margin: 6px 0 2px; }
+  .footer { font-size: 10px; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(settings.businessName || "")}</h1>
+  ${settings.showBusinessAddress && settings.businessAddress ? `<p class="center muted">${escapeHtml(settings.businessAddress)}</p>` : ""}
+  ${settings.showBusinessPhone && settings.businessPhone ? `<p class="center muted">${escapeHtml(settings.businessPhone)}</p>` : ""}
+  <p class="center section-title">COMPROBANTE DE VENTA</p>
+  <div class="divider"></div>
+  <div class="row"><span>N.º Venta</span><span>V-${String(order.id).padStart(6, "0")}</span></div>
+  <div class="row"><span>Fecha</span><span>${createdAt.toLocaleDateString("es-BO")}</span></div>
+  <div class="row"><span>Hora</span><span>${createdAt.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</span></div>
+  ${settings.showClientName ? `<div class="row"><span>Cliente</span><span>${escapeHtml(clientName)}</span></div>` : ""}
+  ${settings.showOrderType ? `<div class="row"><span>Tipo de pedido</span><span>${orderTypeLabel[order.orderType]}</span></div>` : ""}
+  <div class="divider"></div>
+  <p class="section-title">PRODUCTOS</p>
+  ${itemsHtml}
+  <div class="divider"></div>
+  <div class="row"><span>Subtotal</span><span>${subtotal.toFixed(2)} Bs</span></div>
+  ${discount > 0 ? `<div class="row"><span>Descuento</span><span>${discount.toFixed(2)} Bs</span></div>` : ""}
+  <div class="divider"></div>
+  <div class="row total"><span>TOTAL</span><span>${total.toFixed(2)} Bs</span></div>
+  <div class="divider"></div>
+  ${settings.showPaymentBreakdown ? `<p class="section-title">FORMA DE PAGO</p>${paymentHtml}` : ""}
+  ${pending > 0 ? `<div class="row"><strong>Saldo pendiente</strong><strong>${pending.toFixed(2)} Bs</strong></div>` : ""}
+  <div class="row"><span>Estado</span><span><strong>${status}</strong></span></div>
+  <div class="divider"></div>
+  ${settings.showFooterMessage ? `<p class="center">${escapeHtml(settings.footerMessage)}</p>` : ""}
+  <p class="center muted footer">Comprobante interno de venta.</p>
+</body>
+</html>`;
+
+  const printWindow = window.open("", "_blank", "width=400,height=600");
+  if (!printWindow) {
+    throw new Error("El navegador bloqueó la ventana de impresión. Habilita las ventanas emergentes para este sitio.");
+  }
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+  printWindow.onload = () => {
+    printWindow.focus();
+    printWindow.print();
+  };
+}
