@@ -93,10 +93,7 @@ export function errorToResponse(err: unknown): NextResponse {
   }
   console.error(err);
   return NextResponse.json(
-    {
-      error: "Error interno del servidor",
-      debug: err instanceof Error ? { name: err.name, message: err.message } : String(err),
-    },
+    { error: "Error interno del servidor" },
     { status: 500 }
   );
 }
