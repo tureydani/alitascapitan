@@ -162,6 +162,7 @@ export const salesQuerySchema = z.object({
   to: z.string().optional(),
   method: paymentMethodEnum.optional(),
   saleStatus: saleStatusEnum.optional(),
+  cashSessionId: z.coerce.number().int().positive().optional(),
 });
 
 export const cashMoveTypeEnum = z.enum(["ingreso", "egreso"]);

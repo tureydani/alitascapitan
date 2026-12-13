@@ -7,6 +7,7 @@ export type SalesFilters = {
   to?: string;
   method?: PaymentMethod;
   saleStatus?: SaleStatus;
+  cashSessionId?: number;
 };
 
 /**
@@ -47,6 +48,13 @@ export function buildSalesWhere(filters: SalesFilters): Prisma.Sql {
   if (filters.method) {
     conditions.push(
       Prisma.sql`EXISTS (SELECT 1 FROM payments pm WHERE pm.order_id = o.id AND pm.method = ${filters.method}::"PaymentMethod" AND pm.voided_at IS NULL)`
+    );
+  }
+
+  if (filters.cashSessionId) {
+    // "Caja actual": solo ventas con un pago registrado en esa jornada de caja.
+    conditions.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.cash_session_id = ${filters.cashSessionId})`
     );
   }
 

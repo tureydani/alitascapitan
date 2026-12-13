@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, PieChart, Ban, Download } from "lucide-react";
 import { apiFetch } from "@/lib/apiClient";
-import { Order, PaymentMethod, SaleRow, SaleStatus, Settings, SalesSummary, UserRole } from "@/types/admin";
+import { CashSession, Order, PaymentMethod, SaleRow, SaleStatus, Settings, SalesSummary, UserRole } from "@/types/admin";
 import { Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
 import { Button } from "@/components/ui/Button";
@@ -94,6 +94,9 @@ export default function SalesAdminPage() {
   const [saleStatus, setSaleStatus] = useState<SaleStatus | "">("");
   const [openOrderId, setOpenOrderId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [scope, setScope] = useState<"caja" | "todos">("caja");
+  const [currentSession, setCurrentSession] = useState<CashSession | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [cancelTarget, setCancelTarget] = useState<{
@@ -115,6 +118,10 @@ export default function SalesAdminPage() {
       setRole(d.user?.role ?? null)
     ).catch(() => {});
     apiFetch<Settings>("/api/settings").then(setSettings).catch(() => {});
+    apiFetch<{ session: CashSession | null }>("/api/cash-sessions/current")
+      .then((d) => setCurrentSession(d.session))
+      .catch(() => setCurrentSession(null))
+      .finally(() => setSessionChecked(true));
   }, []);
 
   // Se envían instantes exactos (no fechas "ingenuas") para que "Hoy" y
@@ -131,10 +138,23 @@ export default function SalesAdminPage() {
     if (to) params.set("to", localNextDayStartIso(to));
     if (method) params.set("method", method);
     if (saleStatus) params.set("saleStatus", saleStatus);
+    if (scope === "caja" && currentSession) params.set("cashSessionId", String(currentSession.id));
     return params;
   };
 
+  // En alcance "caja actual" sin jornada abierta no hay nada que mostrar:
+  // se evita pedirlo al servidor (no hay cashSessionId que filtrar) y se
+  // deja la lista y el resumen en blanco hasta que se abra una jornada.
+  const scopeHasNoData = scope === "caja" && sessionChecked && !currentSession;
+
   const load = (signal?: AbortSignal) => {
+    if (scopeHasNoData) {
+      Promise.resolve().then(() => {
+        setItems([]);
+        setTotal(0);
+      });
+      return;
+    }
     const params = buildParams();
     apiFetch<{ items: SaleRow[]; total: number }>(`/api/sales?${params.toString()}`, { signal })
       .then((data) => {
@@ -148,6 +168,10 @@ export default function SalesAdminPage() {
   };
 
   const loadSummary = (signal?: AbortSignal) => {
+    if (scopeHasNoData) {
+      Promise.resolve().then(() => setSummary({ recaudado: 0, ventas: 0, pendiente: 0, anuladas: 0 }));
+      return;
+    }
     const params = buildParams(1);
     apiFetch<SalesSummary>(`/api/reports/sales-summary?${params.toString()}`, { signal })
       .then(setSummary)
@@ -166,14 +190,14 @@ export default function SalesAdminPage() {
     load(controller.signal);
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, from, to, method, saleStatus]);
+  }, [page, debouncedSearch, from, to, method, saleStatus, scope, currentSession, sessionChecked]);
 
   useEffect(() => {
     const controller = new AbortController();
     loadSummary(controller.signal);
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, from, to, method, saleStatus]);
+  }, [debouncedSearch, from, to, method, saleStatus, scope, currentSession, sessionChecked]);
 
   const applyQuickRange = (range: QuickRange) => {
     const today = new Date();
@@ -250,6 +274,44 @@ export default function SalesAdminPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-[var(--color-primary)] mb-4">Ventas</h1>
+
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <div className="flex gap-1 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-lg p-1">
+          <button
+            type="button"
+            onClick={() => setScope("caja")}
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+              scope === "caja"
+                ? "bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
+                : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            }`}
+          >
+            Caja actual
+          </button>
+          <button
+            type="button"
+            onClick={() => setScope("todos")}
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+              scope === "todos"
+                ? "bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
+                : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            }`}
+          >
+            Todos los tiempos
+          </button>
+        </div>
+        {scope === "caja" &&
+          sessionChecked &&
+          (currentSession ? (
+            <span className="text-sm text-[var(--color-text-muted)]">
+              Jornada #{currentSession.id} — abierta {new Date(currentSession.openedAt).toLocaleString()}
+            </span>
+          ) : (
+            <span className="text-sm text-[var(--color-warning)] font-semibold">
+              No hay una jornada de caja abierta: abra una en Caja para ver lo recaudado hoy.
+            </span>
+          ))}
+      </div>
 
       <SalesSummaryCards summary={summary} />
 
