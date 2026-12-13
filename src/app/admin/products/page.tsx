@@ -5,8 +5,10 @@ import { apiFetch } from "@/lib/apiClient";
 import { Product, ProductPresentation, ProductUnit } from "@/types/product";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
+import { Plus } from "lucide-react";
 
 const emptyForm = {
   id: null as number | null,
@@ -48,6 +50,7 @@ export default function ProductsAdminPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
   const [imageInputKey, setImageInputKey] = useState(0);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const load = () =>
     apiFetch<{ items: Product[] }>("/api/products?pageSize=100")
@@ -69,6 +72,7 @@ export default function ProductsAdminPage() {
     setExistingImageUrl(p.imageUrl);
     setImageFile(null);
     setImageInputKey((k) => k + 1);
+    setIsFormOpen(true);
   };
 
   const resetForm = () => {
@@ -76,6 +80,7 @@ export default function ProductsAdminPage() {
     setImageFile(null);
     setExistingImageUrl(null);
     setImageInputKey((k) => k + 1);
+    setIsFormOpen(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -195,10 +200,20 @@ export default function ProductsAdminPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-[var(--color-primary)] mb-4">Productos</h1>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold text-[var(--color-primary)]">Productos</h1>
+        <Button onClick={() => setIsFormOpen(true)}>
+          <Plus size={16} className="mr-1" />
+          Nuevo producto
+        </Button>
+      </div>
 
-      <Card className="p-4 mb-6">
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <Modal
+        isOpen={isFormOpen}
+        title={form.id ? "Editar producto" : "Nuevo producto"}
+        onClose={resetForm}
+      >
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <input
             placeholder="Nombre"
             value={form.name}
@@ -232,38 +247,35 @@ export default function ProductsAdminPage() {
             />
             Disponible
           </label>
-          <div className="flex items-center gap-3">
-            <input
-              key={imageInputKey}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-              className="text-sm"
-            />
-            {imageFile ? (
-              <ImageFilePreview file={imageFile} />
-            ) : (
-              existingImageUrl && (
-                <img
-                  src={existingImageUrl}
-                  alt="Vista previa"
-                  className="h-16 w-16 object-cover rounded-lg"
-                />
-              )
-            )}
+          <div className="flex flex-col gap-2">
+            <span className="text-sm text-[var(--color-text-muted)]">Imagen del producto</span>
+            <div className="flex items-center gap-3">
+              {imageFile ? (
+                <ImageFilePreview file={imageFile} />
+              ) : existingImageUrl ? (
+                <img src={existingImageUrl} alt="Vista previa" className="h-16 w-16 object-cover rounded-lg" />
+              ) : (
+                <div className="h-16 w-16 rounded-lg bg-[var(--color-bg)] border border-dashed border-[var(--color-border)]" />
+              )}
+              <input
+                key={imageInputKey}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
+                className="text-sm"
+              />
+            </div>
           </div>
-          <div className="flex gap-2 md:col-span-3">
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={resetForm} disabled={saving}>
+              Cancelar
+            </Button>
             <Button type="submit" loading={saving}>
               {form.id ? "Guardar cambios" : "Crear producto"}
             </Button>
-            {form.id && (
-              <Button type="button" variant="secondary" onClick={resetForm}>
-                Cancelar
-              </Button>
-            )}
           </div>
         </form>
-      </Card>
+      </Modal>
 
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
