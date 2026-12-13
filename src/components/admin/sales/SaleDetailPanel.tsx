@@ -79,29 +79,31 @@ export function SaleDetailPanel({
       </p>
 
       <Card className="p-4 mb-6">
-        <table className="w-full text-sm mb-3">
-          <thead>
-            <tr className="text-left">
-              <th className="p-2">Presentación</th>
-              <th className="p-2">Cantidad</th>
-              <th className="p-2">Precio</th>
-              <th className="p-2">Subtotal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.orderItems.map((item) => (
-              <tr key={item.id} className="border-t border-[var(--color-border)]">
-                <td className="p-2">
-                  {item.presentation.product.name} — {item.presentation.name}
-                  {item.note && <span className="text-[var(--color-text-muted)]"> ({item.note})</span>}
-                </td>
-                <td className="p-2">{item.quantity}</td>
-                <td className="p-2">Bs. {item.unitPrice}</td>
-                <td className="p-2">Bs. {(item.unitPrice * item.quantity).toFixed(2)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm mb-3">
+            <thead>
+              <tr className="text-left">
+                <th className="p-2">Presentación</th>
+                <th className="p-2">Cantidad</th>
+                <th className="p-2">Precio</th>
+                <th className="p-2">Subtotal</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {order.orderItems.map((item) => (
+                <tr key={item.id} className="border-t border-[var(--color-border)]">
+                  <td className="p-2">
+                    {item.presentation.product.name} — {item.presentation.name}
+                    {item.note && <span className="text-[var(--color-text-muted)]"> ({item.note})</span>}
+                  </td>
+                  <td className="p-2">{item.quantity}</td>
+                  <td className="p-2">Bs. {item.unitPrice}</td>
+                  <td className="p-2">Bs. {(item.unitPrice * item.quantity).toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p className="text-right">Subtotal: Bs. {gross.toFixed(2)}</p>
         {order.discount > 0 && <p className="text-right">Descuento: -Bs. {order.discount.toFixed(2)}</p>}
         <p className="text-right">Total: Bs. {total.toFixed(2)}</p>
@@ -111,39 +113,41 @@ export function SaleDetailPanel({
 
       <Card className="p-4 mb-6">
         <h2 className="font-bold text-lg mb-2">Pagos</h2>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left">
-              <th className="p-2">Monto</th>
-              <th className="p-2">Método</th>
-              <th className="p-2">Fecha</th>
-              <th className="p-2">Referencia</th>
-              <th className="p-2">Estado</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {order.payments.map((p) => (
-              <tr key={p.id} className="border-t border-[var(--color-border)]">
-                <td className="p-2">Bs. {p.amount}</td>
-                <td className="p-2">{p.method}</td>
-                <td className="p-2">{new Date(p.paidAt).toLocaleString()}</td>
-                <td className="p-2">{p.reference ?? "—"}</td>
-                <td className="p-2">{p.voidedAt ? `Anulado (${p.voidReason})` : "Vigente"}</td>
-                <td className="p-2 text-right">
-                  {role === "admin" && !p.voidedAt && order.status !== "entregado" && (
-                    <button
-                      onClick={() => setVoidingPaymentId(p.id)}
-                      className="text-[var(--color-danger)] font-semibold"
-                    >
-                      Anular
-                    </button>
-                  )}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left">
+                <th className="p-2">Monto</th>
+                <th className="p-2">Método</th>
+                <th className="p-2">Fecha</th>
+                <th className="p-2">Referencia</th>
+                <th className="p-2">Estado</th>
+                <th className="p-2" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {order.payments.map((p) => (
+                <tr key={p.id} className="border-t border-[var(--color-border)]">
+                  <td className="p-2">Bs. {p.amount}</td>
+                  <td className="p-2">{p.method}</td>
+                  <td className="p-2">{new Date(p.paidAt).toLocaleString()}</td>
+                  <td className="p-2">{p.reference ?? "—"}</td>
+                  <td className="p-2">{p.voidedAt ? `Anulado (${p.voidReason})` : "Vigente"}</td>
+                  <td className="p-2 text-right">
+                    {role === "admin" && !p.voidedAt && order.status !== "entregado" && (
+                      <button
+                        onClick={() => setVoidingPaymentId(p.id)}
+                        className="text-[var(--color-danger)] font-semibold"
+                      >
+                        Anular
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       {order.status !== "cancelado" && (

@@ -68,17 +68,19 @@ export default function CajaAdminPage() {
             Jornada #{currentSession.id} — abierta {new Date(currentSession.openedAt).toLocaleString()}
           </p>
           {currentSession.summary && (
-            <table className="w-full text-sm mb-3">
-              <tbody>
-                <tr><td className="p-1">Apertura</td><td className="p-1 text-right">Bs. {currentSession.summary.openingAmount}</td></tr>
-                <tr><td className="p-1">Ventas efectivo</td><td className="p-1 text-right">Bs. {currentSession.summary.cashSales}</td></tr>
-                <tr><td className="p-1">Ventas QR</td><td className="p-1 text-right">Bs. {currentSession.summary.qrSales}</td></tr>
-                <tr><td className="p-1">Ventas tarjeta</td><td className="p-1 text-right">Bs. {currentSession.summary.cardSales}</td></tr>
-                <tr><td className="p-1">Ingresos</td><td className="p-1 text-right">Bs. {currentSession.summary.income}</td></tr>
-                <tr><td className="p-1">Egresos</td><td className="p-1 text-right">Bs. {currentSession.summary.expense}</td></tr>
-                <tr className="font-bold"><td className="p-1">Efectivo esperado</td><td className="p-1 text-right">Bs. {currentSession.summary.expectedCash}</td></tr>
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm mb-3">
+                <tbody>
+                  <tr><td className="p-1">Apertura</td><td className="p-1 text-right">Bs. {currentSession.summary.openingAmount}</td></tr>
+                  <tr><td className="p-1">Ventas efectivo</td><td className="p-1 text-right">Bs. {currentSession.summary.cashSales}</td></tr>
+                  <tr><td className="p-1">Ventas QR</td><td className="p-1 text-right">Bs. {currentSession.summary.qrSales}</td></tr>
+                  <tr><td className="p-1">Ventas tarjeta</td><td className="p-1 text-right">Bs. {currentSession.summary.cardSales}</td></tr>
+                  <tr><td className="p-1">Ingresos</td><td className="p-1 text-right">Bs. {currentSession.summary.income}</td></tr>
+                  <tr><td className="p-1">Egresos</td><td className="p-1 text-right">Bs. {currentSession.summary.expense}</td></tr>
+                  <tr className="font-bold"><td className="p-1">Efectivo esperado</td><td className="p-1 text-right">Bs. {currentSession.summary.expectedCash}</td></tr>
+                </tbody>
+              </table>
+            </div>
           )}
           {role === "admin" && <Button onClick={() => setCloseModalOpen(true)}>Cerrar jornada</Button>}
         </Card>
@@ -86,32 +88,34 @@ export default function CajaAdminPage() {
 
       {currentSession && (
         <Card className="p-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h2 className="font-bold text-lg">Movimientos de caja</h2>
             <Button variant="secondary" onClick={() => setMoveModalOpen(true)}>
               Registrar ingreso/egreso
             </Button>
           </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left">
-                <th className="p-2">Tipo</th>
-                <th className="p-2">Monto</th>
-                <th className="p-2">Motivo</th>
-                <th className="p-2">Fecha</th>
-              </tr>
-            </thead>
-            <tbody>
-              {movements.map((m) => (
-                <tr key={m.id} className="border-t border-[var(--color-border)]">
-                  <td className="p-2">{m.type}</td>
-                  <td className="p-2">Bs. {m.amount}</td>
-                  <td className="p-2">{m.reason}</td>
-                  <td className="p-2">{new Date(m.createdAt).toLocaleString()}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left">
+                  <th className="p-2">Tipo</th>
+                  <th className="p-2">Monto</th>
+                  <th className="p-2">Motivo</th>
+                  <th className="p-2">Fecha</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {movements.map((m) => (
+                  <tr key={m.id} className="border-t border-[var(--color-border)]">
+                    <td className="p-2">{m.type}</td>
+                    <td className="p-2">Bs. {m.amount}</td>
+                    <td className="p-2">{m.reason}</td>
+                    <td className="p-2">{new Date(m.createdAt).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 
