@@ -131,6 +131,7 @@ export type Settings = {
   footerMessage: string;
   printEnabled: boolean;
   autoPrintOnPayment: boolean;
+  printDuplicate: boolean;
   paperWidthMm: number;
   showBusinessAddress: boolean;
   showBusinessPhone: boolean;

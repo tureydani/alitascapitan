@@ -16,6 +16,7 @@ const emptyForm: FormState = {
   footerMessage: "¡Gracias por su compra! Vuelva pronto.",
   printEnabled: true,
   autoPrintOnPayment: true,
+  printDuplicate: false,
   paperWidthMm: 80,
   showBusinessAddress: true,
   showBusinessPhone: true,
@@ -136,12 +137,20 @@ export default function SettingsAdminPage() {
             onChange={(v) => setForm({ ...form, printEnabled: v })}
           />
           {form.printEnabled && (
-            <ToggleRow
-              label="Imprimir automáticamente al cobrar"
-              description="Al registrar un pago que deja el pedido totalmente pagado, se abre el comprobante para imprimir sin tener que pulsar el botón. Si lo apagas, siempre puedes imprimir manualmente desde el detalle del pedido."
-              checked={form.autoPrintOnPayment}
-              onChange={(v) => setForm({ ...form, autoPrintOnPayment: v })}
-            />
+            <>
+              <ToggleRow
+                label="Imprimir automáticamente al cobrar"
+                description="Al registrar un pago que deja el pedido totalmente pagado, se abre el comprobante para imprimir sin tener que pulsar el botón. Si lo apagas, siempre puedes imprimir manualmente desde el detalle del pedido."
+                checked={form.autoPrintOnPayment}
+                onChange={(v) => setForm({ ...form, autoPrintOnPayment: v })}
+              />
+              <ToggleRow
+                label="Imprimir ticket doble"
+                description="Imprime dos copias en el mismo trabajo de impresión, una marcada 'CLIENTE' y otra 'RECEPCIÓN', para que una se la lleve el cliente y la otra se quede en el local. Si lo apagas, se imprime una sola copia."
+                checked={form.printDuplicate}
+                onChange={(v) => setForm({ ...form, printDuplicate: v })}
+              />
+            </>
           )}
           <div className="flex items-center justify-between gap-4 py-2.5">
             <span>

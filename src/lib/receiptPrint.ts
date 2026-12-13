@@ -69,6 +69,45 @@ export function printReceipt(order: Order, settings: Settings): void {
         .join("")
     : "";
 
+  // `copyLabel` marca de qué copia se trata cuando se imprime el ticket
+  // doble (una para el cliente, otra para que se quede en el local);
+  // `pageBreak` fuerza que la siguiente copia empiece en una página nueva
+  // para que la impresora térmica las corte como tickets separados.
+  const buildTicket = (copyLabel: string | null, pageBreak: boolean) => `
+    <div class="ticket" style="${pageBreak ? "page-break-after: always;" : ""}">
+      ${copyLabel ? `<p class="center copy-label">${escapeHtml(copyLabel)}</p>` : ""}
+      <h1>${escapeHtml(settings.businessName || "")}</h1>
+      ${settings.showBusinessAddress && settings.businessAddress ? `<p class="center muted">${escapeHtml(settings.businessAddress)}</p>` : ""}
+      ${settings.showBusinessPhone && settings.businessPhone ? `<p class="center muted">${escapeHtml(settings.businessPhone)}</p>` : ""}
+      <p class="center section-title">COMPROBANTE DE VENTA</p>
+      <div class="divider"></div>
+      <div class="row"><span>N.º Venta</span><span>V-${String(order.id).padStart(6, "0")}</span></div>
+      <div class="row"><span>Fecha</span><span>${createdAt.toLocaleDateString("es-BO")}</span></div>
+      <div class="row"><span>Hora</span><span>${createdAt.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</span></div>
+      ${settings.showClientName ? `<div class="row"><span>Cliente</span><span>${escapeHtml(clientName)}</span></div>` : ""}
+      ${settings.showOrderType ? `<div class="row"><span>Tipo de pedido</span><span>${orderTypeLabel[order.orderType]}</span></div>` : ""}
+      <div class="divider"></div>
+      <p class="section-title">PRODUCTOS</p>
+      ${itemsHtml}
+      <div class="divider"></div>
+      <div class="row"><span>Subtotal</span><span>${subtotal.toFixed(2)} Bs</span></div>
+      ${discount > 0 ? `<div class="row"><span>Descuento</span><span>${discount.toFixed(2)} Bs</span></div>` : ""}
+      <div class="divider"></div>
+      <div class="row total"><span>TOTAL</span><span>${total.toFixed(2)} Bs</span></div>
+      <div class="divider"></div>
+      ${settings.showPaymentBreakdown ? `<p class="section-title">FORMA DE PAGO</p>${paymentHtml}` : ""}
+      ${pending > 0 ? `<div class="row"><strong>Saldo pendiente</strong><strong>${pending.toFixed(2)} Bs</strong></div>` : ""}
+      <div class="row"><span>Estado</span><span><strong>${status}</strong></span></div>
+      <div class="divider"></div>
+      ${settings.showFooterMessage ? `<p class="center">${escapeHtml(settings.footerMessage)}</p>` : ""}
+      <p class="center muted footer">Comprobante interno de venta.</p>
+    </div>
+  `;
+
+  const ticketsHtml = settings.printDuplicate
+    ? buildTicket("COPIA CLIENTE", true) + buildTicket("COPIA RECEPCIÓN", false)
+    : buildTicket(null, false);
+
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -78,16 +117,16 @@ export function printReceipt(order: Order, settings: Settings): void {
   @page { margin: 0; }
   * { box-sizing: border-box; }
   body {
-    width: ${settings.paperWidthMm}mm;
     margin: 0 auto;
-    padding: 4mm;
     font-family: "Courier New", monospace;
     font-size: 12px;
     color: #000;
   }
+  .ticket { width: ${settings.paperWidthMm}mm; margin: 0 auto; padding: 4mm; }
   h1 { font-size: 14px; text-align: center; margin: 0 0 2px; }
   .center { text-align: center; }
   .muted { color: #333; }
+  .copy-label { font-weight: bold; letter-spacing: 1px; margin: 0 0 4px; }
   .row { display: flex; justify-content: space-between; gap: 8px; }
   .note { padding-left: 8px; font-size: 11px; color: #333; }
   .divider { border-top: 1px dashed #000; margin: 6px 0; }
@@ -97,31 +136,7 @@ export function printReceipt(order: Order, settings: Settings): void {
 </style>
 </head>
 <body>
-  <h1>${escapeHtml(settings.businessName || "")}</h1>
-  ${settings.showBusinessAddress && settings.businessAddress ? `<p class="center muted">${escapeHtml(settings.businessAddress)}</p>` : ""}
-  ${settings.showBusinessPhone && settings.businessPhone ? `<p class="center muted">${escapeHtml(settings.businessPhone)}</p>` : ""}
-  <p class="center section-title">COMPROBANTE DE VENTA</p>
-  <div class="divider"></div>
-  <div class="row"><span>N.º Venta</span><span>V-${String(order.id).padStart(6, "0")}</span></div>
-  <div class="row"><span>Fecha</span><span>${createdAt.toLocaleDateString("es-BO")}</span></div>
-  <div class="row"><span>Hora</span><span>${createdAt.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</span></div>
-  ${settings.showClientName ? `<div class="row"><span>Cliente</span><span>${escapeHtml(clientName)}</span></div>` : ""}
-  ${settings.showOrderType ? `<div class="row"><span>Tipo de pedido</span><span>${orderTypeLabel[order.orderType]}</span></div>` : ""}
-  <div class="divider"></div>
-  <p class="section-title">PRODUCTOS</p>
-  ${itemsHtml}
-  <div class="divider"></div>
-  <div class="row"><span>Subtotal</span><span>${subtotal.toFixed(2)} Bs</span></div>
-  ${discount > 0 ? `<div class="row"><span>Descuento</span><span>${discount.toFixed(2)} Bs</span></div>` : ""}
-  <div class="divider"></div>
-  <div class="row total"><span>TOTAL</span><span>${total.toFixed(2)} Bs</span></div>
-  <div class="divider"></div>
-  ${settings.showPaymentBreakdown ? `<p class="section-title">FORMA DE PAGO</p>${paymentHtml}` : ""}
-  ${pending > 0 ? `<div class="row"><strong>Saldo pendiente</strong><strong>${pending.toFixed(2)} Bs</strong></div>` : ""}
-  <div class="row"><span>Estado</span><span><strong>${status}</strong></span></div>
-  <div class="divider"></div>
-  ${settings.showFooterMessage ? `<p class="center">${escapeHtml(settings.footerMessage)}</p>` : ""}
-  <p class="center muted footer">Comprobante interno de venta.</p>
+  ${ticketsHtml}
 </body>
 </html>`;
 

@@ -194,6 +194,7 @@ model Settings {
   footerMessage        String   @default("¡Gracias por su compra! Vuelva pronto.") @map("footer_message") @db.VarChar(160)
   printEnabled         Boolean  @default(true) @map("print_enabled")
   autoPrintOnPayment   Boolean  @default(true) @map("auto_print_on_payment")
+  printDuplicate       Boolean  @default(false) @map("print_duplicate")
   paperWidthMm         Int      @default(80) @map("paper_width_mm")
   showBusinessAddress  Boolean  @default(true) @map("show_business_address")
   showBusinessPhone    Boolean  @default(true) @map("show_business_phone")

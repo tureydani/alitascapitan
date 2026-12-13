@@ -91,6 +91,7 @@ export const updateSettingsSchema = z.object({
   footerMessage: z.string().trim().max(160).optional().default("¡Gracias por su compra! Vuelva pronto."),
   printEnabled: z.coerce.boolean().optional().default(true),
   autoPrintOnPayment: z.coerce.boolean().optional().default(true),
+  printDuplicate: z.coerce.boolean().optional().default(false),
   paperWidthMm: z.coerce.number().int().refine((v) => v === 58 || v === 80, "El ancho debe ser 58 o 80 mm"),
   showBusinessAddress: z.coerce.boolean().optional().default(true),
   showBusinessPhone: z.coerce.boolean().optional().default(true),
