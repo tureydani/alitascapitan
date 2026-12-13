@@ -1,17 +1,22 @@
+import sharp from "sharp";
 import { ensureProductImagesBucket, getProductImagesBucket } from "@/lib/supabase";
 
-const ALLOWED_MIME_TO_EXT: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-};
+const ALLOWED_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+// Product photos only ever show as small thumbnails/previews (POS grid, product
+// table, receipt), so there is no reason to keep the original resolution or
+// format: re-encoding to WebP at this size and quality cuts file size drastically
+// with no visible quality loss, which keeps storage and page weight down.
+const MAX_DIMENSION = 1024;
+const WEBP_QUALITY = 80;
 
 export class UploadError extends Error {}
 
 /**
  * Uploads a product's image to Supabase Storage after validating its MIME
- * type and size. The object path is keyed by product id, so a later
- * re-upload overwrites the same file (no orphans to clean up).
+ * type and size, and re-encoding it to a compressed WebP. The object path is
+ * keyed by product id, so a later re-upload overwrites the same file (no
+ * orphans to clean up).
  */
 export async function uploadProductImage(productId: number, file: File): Promise<string> {
   const maxSize = Number(process.env.MAX_UPLOAD_SIZE_BYTES ?? 5 * 1024 * 1024);
@@ -22,18 +27,29 @@ export async function uploadProductImage(productId: number, file: File): Promise
     );
   }
 
-  const ext = ALLOWED_MIME_TO_EXT[file.type];
-  if (!ext) {
+  if (!ALLOWED_MIME_TYPES.has(file.type)) {
     throw new UploadError("Tipo de imagen no permitido. Usa PNG, JPEG o WEBP.");
+  }
+
+  const original = Buffer.from(await file.arrayBuffer());
+
+  let compressed: Buffer;
+  try {
+    compressed = await sharp(original)
+      .rotate() // aplica la orientación EXIF antes de recomprimir, luego la descarta
+      .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: WEBP_QUALITY })
+      .toBuffer();
+  } catch {
+    throw new UploadError("No se pudo procesar la imagen. Verifica que el archivo no esté dañado.");
   }
 
   await ensureProductImagesBucket();
   const { supabase, bucket } = getProductImagesBucket();
-  const path = `${productId}.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const path = `${productId}.webp`;
 
-  const { error } = await supabase.storage.from(bucket).upload(path, buffer, {
-    contentType: file.type,
+  const { error } = await supabase.storage.from(bucket).upload(path, compressed, {
+    contentType: "image/webp",
     upsert: true,
   });
   if (error) {
