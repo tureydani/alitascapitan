@@ -226,6 +226,11 @@ export function OrderDetailPanel({
   const editable = order.status === "en_preparacion" && !hasActivePayments;
   const nameEditable = editable && order.customerId === null;
   const canPrint = !!settings?.printEnabled && order.status !== "cancelado";
+  const postDelivery = order.status === "entregado";
+  const canCancel = order.status === "en_preparacion" || (postDelivery && role === "admin");
+  const cancelDisabledReason = postDelivery && role !== "admin"
+    ? "Solo un administrador puede anular una venta ya entregada"
+    : undefined;
 
   return (
     <div>
@@ -456,12 +461,19 @@ export function OrderDetailPanel({
         )}
       </Card>
 
-      {order.status === "en_preparacion" && (
+      {order.status !== "cancelado" && (
         <Card className="p-4 flex flex-wrap gap-2">
-          <Button onClick={markDelivered}>Marcar entregado</Button>
-          <Button variant="secondary" onClick={() => setCancelModalOpen(true)}>
-            Cancelar pedido
-          </Button>
+          {order.status === "en_preparacion" && <Button onClick={markDelivered}>Marcar entregado</Button>}
+          {canCancel && (
+            <Button variant="secondary" onClick={() => setCancelModalOpen(true)}>
+              {postDelivery ? "Anular venta" : "Cancelar pedido"}
+            </Button>
+          )}
+          {!canCancel && cancelDisabledReason && (
+            <Button variant="secondary" disabled title={cancelDisabledReason}>
+              Anular venta
+            </Button>
+          )}
         </Card>
       )}
 
@@ -477,6 +489,8 @@ export function OrderDetailPanel({
         orderId={order.id}
         onClose={() => setCancelModalOpen(false)}
         onCancelled={notifyChanged}
+        postDelivery={postDelivery}
+        amount={paid}
       />
       <VoidPaymentModal
         isOpen={voidingPaymentId !== null}

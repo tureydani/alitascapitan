@@ -202,6 +202,7 @@ model Settings {
   showOrderType        Boolean  @default(true) @map("show_order_type")
   showPaymentBreakdown Boolean  @default(true) @map("show_payment_breakdown")
   showFooterMessage    Boolean  @default(true) @map("show_footer_message")
+  autoDeliverOrders    Boolean  @default(false) @map("auto_deliver_orders")
   updatedAt            DateTime @updatedAt @map("updated_at")
 
   @@map("settings")

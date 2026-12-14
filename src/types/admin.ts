@@ -139,5 +139,6 @@ export type Settings = {
   showOrderType: boolean;
   showPaymentBreakdown: boolean;
   showFooterMessage: boolean;
+  autoDeliverOrders: boolean;
   updatedAt: string;
 };

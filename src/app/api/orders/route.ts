@@ -57,6 +57,12 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { items, ...orderData } = createOrderSchema.parse(body);
 
+    // Si el negocio desactivó la gestión de estados (se guía con papel),
+    // el pedido nace directamente "entregado" en vez de "en_preparacion",
+    // sin exigir que ya esté pagado — el cobro, si corresponde, se
+    // registra aparte.
+    const settings = await prisma.settings.findUnique({ where: { id: 1 } });
+
     // Order and items are created in one transaction so a failure while
     // inserting items (e.g. an unavailable product) rolls back the order
     // too — orders can never be deleted (DB trigger), so an order that
@@ -68,6 +74,12 @@ export async function POST(req: Request) {
       await tx.orderItem.createMany({
         data: items.map((item) => ({ ...item, orderId: created.id })),
       });
+      // Un pedido nuevo siempre nace "en_preparacion" (lo exige un trigger de
+      // base de datos); si corresponde entregarlo de inmediato, se hace con
+      // un segundo update, la misma transición que usa "Marcar entregado".
+      if (settings?.autoDeliverOrders) {
+        await tx.order.update({ where: { id: created.id }, data: { status: "entregado" } });
+      }
       return tx.order.findUniqueOrThrow({
         where: { id: created.id },
         include: ORDER_INCLUDE,

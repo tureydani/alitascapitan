@@ -99,6 +99,7 @@ export const updateSettingsSchema = z.object({
   showOrderType: z.coerce.boolean().optional().default(true),
   showPaymentBreakdown: z.coerce.boolean().optional().default(true),
   showFooterMessage: z.coerce.boolean().optional().default(true),
+  autoDeliverOrders: z.coerce.boolean().optional().default(false),
 });
 
 export const createOrderItemSchema = z.object({

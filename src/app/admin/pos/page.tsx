@@ -107,6 +107,7 @@ export default function PosPage() {
         guestName={guestName}
         orderType={orderType}
         onClose={() => setConfirmOpen(false)}
+        onGuestNameChange={setGuestName}
         onConfirmed={(orderId) => {
           setCart([]);
           setCustomerId(null);

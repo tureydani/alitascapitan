@@ -20,6 +20,7 @@ export function ConfirmOrderModal({
   orderType,
   onClose,
   onConfirmed,
+  onGuestNameChange,
 }: {
   isOpen: boolean;
   cart: PosCartItem[];
@@ -28,6 +29,7 @@ export function ConfirmOrderModal({
   orderType: OrderType;
   onClose: () => void;
   onConfirmed: (orderId: number) => void;
+  onGuestNameChange: (name: string) => void;
 }) {
   const toast = useToast();
   const [saving, setSaving] = useState(false);
@@ -170,6 +172,16 @@ export function ConfirmOrderModal({
             Bs {total.toFixed(2)}
           </span>
         </div>
+
+        {!customerId && (
+          <input
+            placeholder="Nombre para el recibo (opcional)"
+            value={guestName}
+            onChange={(e) => onGuestNameChange(e.target.value)}
+            maxLength={120}
+            className="w-full bg-[var(--pos-bg)] border-none rounded-xl px-3 py-2.5 mb-4 text-[var(--pos-text)] text-sm placeholder:text-[var(--pos-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pos-primary)]"
+          />
+        )}
 
         <label className="flex items-center gap-2 text-sm text-[var(--pos-text)] mb-3">
           <input

@@ -24,6 +24,7 @@ const emptyForm: FormState = {
   showOrderType: true,
   showPaymentBreakdown: true,
   showFooterMessage: true,
+  autoDeliverOrders: false,
 };
 
 function ToggleRow({
@@ -126,6 +127,16 @@ export default function SettingsAdminPage() {
               className="border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] rounded-lg px-3 py-2"
             />
           </div>
+        </Card>
+
+        <Card className="p-4">
+          <h2 className="font-bold text-lg mb-3">Flujo de pedidos</h2>
+          <ToggleRow
+            label="Entregar pedidos automáticamente"
+            description="Al crear un pedido, queda marcado como 'Entregado' de inmediato, sin pasar por 'En preparación'. Úsalo si el negocio se guía con papel y no necesita la pantalla de pedidos para seguir el estado de cada uno. Si lo apagas, los pedidos vuelven a requerir marcarlos como entregados manualmente desde la pantalla de Pedidos."
+            checked={form.autoDeliverOrders}
+            onChange={(v) => setForm({ ...form, autoDeliverOrders: v })}
+          />
         </Card>
 
         <Card className="p-4">
