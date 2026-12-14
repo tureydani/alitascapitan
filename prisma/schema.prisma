@@ -78,10 +78,13 @@ model Order {
   cancelledAt  DateTime?   @map("cancelled_at") @db.Timestamptz(6)
   cancelledBy  Int?        @map("cancelled_by")
   cancelReason String?     @map("cancel_reason")
+  cashSessionId Int?       @map("cash_session_id")
+  dailyNumber  Int?        @map("daily_number")
 
   customer           Customer?           @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   handledBy           User                @relation("OrderHandledBy", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   cancelledByUser      User?               @relation("OrderCancelledBy", fields: [cancelledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cashSession         CashSession?        @relation(fields: [cashSessionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   orderItems          OrderItem[]
   inventoryMovements  InventoryMovement[]
   payments            Payment[]
@@ -140,6 +143,7 @@ model CashSession {
   closedByUser  User?          @relation("CashSessionClosedBy", fields: [closedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   cashMovements CashMovement[]
   payments      Payment[]
+  orders        Order[]
 
   @@map("cash_sessions")
 }
