@@ -48,6 +48,8 @@ export type Order = {
   cancelledAt: string | null;
   cancelledBy: number | null;
   cancelReason: string | null;
+  cashSessionId: number | null;
+  dailyNumber: number | null;
   customer: Customer | null;
   orderItems: OrderItem[];
   payments: Payment[];
