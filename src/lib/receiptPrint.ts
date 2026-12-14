@@ -56,6 +56,16 @@ export function printReceipt(order: Order, settings: Settings): void {
     )
     .join("");
 
+  // Recepción no necesita precios, solo qué preparar/entregar.
+  const itemsHtmlNoPrice = order.orderItems
+    .map(
+      (item) => `
+        <div class="row"><span>${item.quantity}x ${escapeHtml(item.description)}</span></div>
+        ${item.note ? `<div class="note">${escapeHtml(item.note)}</div>` : ""}
+      `
+    )
+    .join("");
+
   const paymentHtml = settings.showPaymentBreakdown
     ? Array.from(paymentTotals.entries())
         .map(
@@ -104,8 +114,27 @@ export function printReceipt(order: Order, settings: Settings): void {
     </div>
   `;
 
+  // La copia de recepción es para quien prepara/entrega el pedido, no para
+  // contabilidad: lleva solo lo necesario para ubicar y armar el pedido
+  // (ID, hora, cliente, tipo de pedido y productos), sin precios, forma de
+  // pago ni mensajes de cierre, para ahorrar papel.
+  const buildReceptionTicket = () => `
+    <div class="ticket">
+      <p class="center copy-label">COPIA RECEPCIÓN</p>
+      <p class="center section-title">NOTA DE RECEPCIÓN</p>
+      <div class="divider"></div>
+      <div class="row"><span>N.º Venta</span><span>V-${String(order.id).padStart(6, "0")}</span></div>
+      <div class="row"><span>Hora</span><span>${createdAt.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</span></div>
+      ${settings.showClientName ? `<div class="row"><span>Cliente</span><span>${escapeHtml(clientName)}</span></div>` : ""}
+      ${settings.showOrderType ? `<div class="row"><span>Tipo de pedido</span><span>${orderTypeLabel[order.orderType]}</span></div>` : ""}
+      <div class="divider"></div>
+      <p class="section-title">PRODUCTOS</p>
+      ${itemsHtmlNoPrice}
+    </div>
+  `;
+
   const ticketsHtml = settings.printDuplicate
-    ? buildTicket("COPIA CLIENTE", true) + buildTicket("COPIA RECEPCIÓN", false)
+    ? buildTicket("COPIA CLIENTE", true) + buildReceptionTicket()
     : buildTicket(null, false);
 
   const html = `<!DOCTYPE html>
