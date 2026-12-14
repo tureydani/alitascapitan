@@ -56,9 +56,9 @@ export function printReceipt(order: Order, settings: Settings): void {
   const itemsHtml = order.orderItems
     .map(
       (item) => `
-        <div class="row">
-          <span>${item.quantity}x ${escapeHtml(item.description)}</span>
-          <span>${(item.unitPrice * item.quantity).toFixed(2)}</span>
+        <div class="row item-row">
+          <span class="item-name">${item.quantity}x ${escapeHtml(item.description)}</span>
+          <span class="item-price">${(item.unitPrice * item.quantity).toFixed(2)}</span>
         </div>
         ${item.note ? `<div class="note">${escapeHtml(item.note)}</div>` : ""}
       `
@@ -184,6 +184,15 @@ export function printReceipt(order: Order, settings: Settings): void {
   .muted { color: #000; }
   .copy-label { font-weight: bold; letter-spacing: 1px; margin: 0 0 4px; }
   .row { display: flex; justify-content: space-between; gap: 8px; }
+  /* Los nombres de producto largos se envuelven en varias líneas; sin
+     flex-wrap el precio se queda pegado en la primera línea en vez de
+     bajar junto con el nombre. min-width: 0 deja que el nombre se achique
+     y envuelva en vez de forzar al precio a su propia línea siempre, y
+     margin-left: auto lo mantiene pegado a la derecha tanto si comparte
+     línea con el nombre como si queda en una línea propia. */
+  .item-row { flex-wrap: wrap; }
+  .item-row .item-name { min-width: 0; }
+  .item-row .item-price { margin-left: auto; white-space: nowrap; }
   .note { padding-left: 8px; font-size: 11px; color: #000; }
   .divider { border-top: 2px dashed #000; margin: 6px 0; }
   .total { font-size: 17px; font-weight: bold; }
