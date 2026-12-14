@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { PaymentModal } from "@/components/admin/PaymentModal";
 import { CancelOrderModal } from "@/components/admin/CancelOrderModal";
 import { VoidPaymentModal } from "@/components/admin/VoidPaymentModal";
-import { printReceipt } from "@/lib/receiptPrint";
+import { orderCode, printReceipt } from "@/lib/receiptPrint";
 
 const statusLabel: Record<Order["status"], string> = {
   en_preparacion: "En preparación",
@@ -235,7 +235,7 @@ export function OrderDetailPanel({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-1">
-        <h1 className="text-2xl font-bold text-[var(--color-primary)]">Pedido #{order.dailyNumber ?? order.id}</h1>
+        <h1 className="text-2xl font-bold text-[var(--color-primary)]">Pedido {orderCode(order)}</h1>
         {canPrint && (
           <Button variant="secondary" onClick={handlePrint}>
             <Printer size={16} />

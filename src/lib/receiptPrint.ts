@@ -15,7 +15,7 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function orderCode(order: Order): string {
+export function orderCode(order: Order): string {
   if (order.dailyNumber == null) return `V-${String(order.id).padStart(6, "0")}`;
   // La fecha del código se toma de la apertura de la jornada, no del pedido:
   // dailyNumber se numera por jornada de caja, no por día calendario, así

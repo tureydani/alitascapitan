@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChefHat, CheckCircle2, XCircle, Receipt } from "lucide-react";
 import { apiFetch } from "@/lib/apiClient";
+import { orderCode } from "@/lib/receiptPrint";
 import { Order, OrderStatus, OrderType } from "@/types/admin";
 import { Customer } from "@/types/customer";
 import { Card } from "@/components/ui/Card";
@@ -152,7 +153,7 @@ export default function OrdersAdminPage() {
                 className={`text-left bg-[var(--color-surface)] rounded-2xl border-2 ${style.border} shadow-sm p-4 active:scale-[0.97] transition-transform`}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-2xl font-bold text-[var(--color-text)]">#{o.dailyNumber ?? o.id}</span>
+                  <span className="text-2xl font-bold text-[var(--color-text)]">{orderCode(o)}</span>
                   <span
                     className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${style.badgeBg} ${style.badgeText}`}
                   >
