@@ -9,6 +9,7 @@ const ORDER_INCLUDE = {
   customer: true,
   orderItems: { include: { presentation: { include: { product: true } } } },
   payments: true,
+  cashSession: { select: { openedAt: true } },
 } as const;
 
 type Params = { params: Promise<{ id: string }> };

@@ -53,6 +53,7 @@ export type Order = {
   customer: Customer | null;
   orderItems: OrderItem[];
   payments: Payment[];
+  cashSession: { openedAt: string } | null;
 };
 
 export type SaleRow = {

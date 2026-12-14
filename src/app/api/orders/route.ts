@@ -9,6 +9,7 @@ const ORDER_INCLUDE = {
   customer: true,
   orderItems: { include: { presentation: { include: { product: true } } } },
   payments: true,
+  cashSession: { select: { openedAt: true } },
 } as const;
 
 export async function GET(req: Request) {
@@ -26,7 +27,15 @@ export async function GET(req: Request) {
     if (search) {
       const asId = Number(search);
       if (Number.isInteger(asId) && String(asId) === search) {
-        where.OR = [{ id: asId }, { dailyNumber: asId }];
+        // dailyNumber se reinicia en cada jornada de caja, así que no es
+        // único entre jornadas: sin acotarlo, buscar "3" traería también el
+        // 3er pedido de cualquier jornada pasada, no solo el de hoy. Se
+        // limita a la jornada abierta (lo que el cajero entiende por "el
+        // pedido 3 de hoy"); si no hay jornada abierta, solo se busca por id.
+        const openSession = await prisma.cashSession.findFirst({ where: { closedAt: null } });
+        where.OR = openSession
+          ? [{ id: asId }, { dailyNumber: asId, cashSessionId: openSession.id }]
+          : [{ id: asId }];
       } else {
         where.OR = [
           { guestName: { contains: search, mode: "insensitive" } },

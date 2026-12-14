@@ -17,7 +17,12 @@ function escapeHtml(value: string): string {
 
 function orderCode(order: Order): string {
   if (order.dailyNumber == null) return `V-${String(order.id).padStart(6, "0")}`;
-  const d = new Date(order.createdAt);
+  // La fecha del código se toma de la apertura de la jornada, no del pedido:
+  // dailyNumber se numera por jornada de caja, no por día calendario, así
+  // que una jornada abierta pasada la medianoche debe mostrar la misma
+  // fecha en todos sus tickets aunque algunos se hayan creado ya al día
+  // siguiente.
+  const d = new Date(order.cashSession?.openedAt ?? order.createdAt);
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yy = String(d.getFullYear() % 100).padStart(2, "0");
