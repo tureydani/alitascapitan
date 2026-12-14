@@ -114,23 +114,40 @@ export function printReceipt(order: Order, settings: Settings): void {
 <meta charset="utf-8" />
 <title>Comprobante V-${String(order.id).padStart(6, "0")}</title>
 <style>
-  @page { margin: 0; }
+  /* Fuerza el tamaño de página al ancho real del rollo térmico. Sin esto,
+     el navegador usa el tamaño de papel configurado en el driver de Windows
+     (A4/Carta por defecto), y el ticket de 80mm termina encogido en una
+     esquina de esa hoja gigante en vez de ocupar todo el ancho del rollo. */
+  @page { size: ${settings.paperWidthMm}mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body {
-    margin: 0 auto;
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: ${settings.paperWidthMm}mm;
     font-family: "Courier New", monospace;
     font-size: 12px;
+    font-weight: bold;
     color: #000;
   }
-  .ticket { width: ${settings.paperWidthMm}mm; margin: 0 auto; padding: 4mm; }
-  h1 { font-size: 14px; text-align: center; margin: 0 0 2px; }
+  /* Negrita en todo el ticket: en impresión térmica, un trazo más grueso
+     cubre más puntos por carácter, así que se ve legible incluso con la
+     densidad de la impresora baja o el rollo ya algo gastado. El gris
+     (#333) tampoco se ve bien en térmica (no hay medios tonos reales), por
+     eso el texto secundario queda en negro igual, solo un poco más chico. */
+  /* El ticket no usa el ancho completo del rollo: deja ~3mm de margen a
+     cada lado además del padding interno, porque el área realmente
+     imprimible de una térmica de 80mm suele ser de unos 72mm, y sin este
+     colchón el último carácter de la derecha queda justo en el borde y se
+     corta si el cabezal o el driver tienen el mínimo desfase. */
+  .ticket { width: calc(${settings.paperWidthMm}mm - 6mm); margin: 0 auto; padding: 3mm; }
+  h1 { font-size: 15px; text-align: center; margin: 0 0 2px; }
   .center { text-align: center; }
-  .muted { color: #333; }
+  .muted { color: #000; }
   .copy-label { font-weight: bold; letter-spacing: 1px; margin: 0 0 4px; }
   .row { display: flex; justify-content: space-between; gap: 8px; }
-  .note { padding-left: 8px; font-size: 11px; color: #333; }
-  .divider { border-top: 1px dashed #000; margin: 6px 0; }
-  .total { font-size: 16px; font-weight: bold; }
+  .note { padding-left: 8px; font-size: 11px; color: #000; }
+  .divider { border-top: 2px dashed #000; margin: 6px 0; }
+  .total { font-size: 17px; font-weight: bold; }
   .section-title { font-weight: bold; margin: 6px 0 2px; }
   .footer { font-size: 10px; }
 </style>
