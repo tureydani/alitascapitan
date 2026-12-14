@@ -120,7 +120,7 @@ export default function PosPage() {
 
       <SlideOver
         isOpen={openOrderId !== null}
-        title={openOrderId ? `Pedido #${openOrderId}` : ""}
+        title={openOrderId ? "Pedido" : ""}
         onClose={() => setOpenOrderId(null)}
       >
         {openOrderId !== null && <OrderDetailPanel orderId={openOrderId} />}
