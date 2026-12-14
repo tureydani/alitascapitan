@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { apiFetch } from "@/lib/apiClient";
 import { useToast } from "@/components/ui/Toast";
-import { CashSession, OrderType, PaymentMethod } from "@/types/admin";
+import { CashSession, Order, OrderType, PaymentMethod, Settings } from "@/types/admin";
 import { PosCartItem } from "@/types/pos";
+import { printReceipt } from "@/lib/receiptPrint";
 
 const orderTypeLabel: Record<OrderType, string> = {
   para_llevar: "Para llevar",
@@ -34,6 +35,7 @@ export function ConfirmOrderModal({
   const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [hasOpenSession, setHasOpenSession] = useState<boolean | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
   const [collectPayment, setCollectPayment] = useState(true);
   const [isMixed, setIsMixed] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>("efectivo");
@@ -58,8 +60,24 @@ export function ConfirmOrderModal({
     apiFetch<{ session: CashSession | null }>("/api/cash-sessions/current")
       .then((d) => setHasOpenSession(!!d.session))
       .catch(() => setHasOpenSession(false));
+    apiFetch<Settings>("/api/settings").then(setSettings).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  const autoPrintIfFullyPaid = async (orderId: number) => {
+    if (!settings?.printEnabled || !settings?.autoPrintOnPayment) return;
+    try {
+      const updated = await apiFetch<Order>(`/api/orders/${orderId}`);
+      const subtotal = updated.orderItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+      const total = Math.max(subtotal - updated.discount, 0);
+      const paid = updated.payments.filter((p) => !p.voidedAt).reduce((sum, p) => sum + p.amount, 0);
+      if (Math.max(total - paid, 0) === 0) {
+        printReceipt(updated, settings);
+      }
+    } catch {
+      // La impresión automática es un extra; si falla, el usuario siempre puede imprimir manualmente.
+    }
+  };
 
   const postPayment = (orderId: number, paymentMethod: PaymentMethod, paymentAmount: number) =>
     apiFetch("/api/payments", {
@@ -128,6 +146,7 @@ export function ConfirmOrderModal({
             await postPayment(order.id, method, Number(amount));
           }
           toast.success("Pedido registrado y cobrado correctamente");
+          await autoPrintIfFullyPaid(order.id);
         } catch (err) {
           toast.error(
             err instanceof Error

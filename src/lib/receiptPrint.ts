@@ -134,12 +134,13 @@ export function printReceipt(order: Order, settings: Settings): void {
      densidad de la impresora baja o el rollo ya algo gastado. El gris
      (#333) tampoco se ve bien en térmica (no hay medios tonos reales), por
      eso el texto secundario queda en negro igual, solo un poco más chico. */
-  /* El ticket no usa el ancho completo del rollo: deja ~3mm de margen a
-     cada lado además del padding interno, porque el área realmente
-     imprimible de una térmica de 80mm suele ser de unos 72mm, y sin este
-     colchón el último carácter de la derecha queda justo en el borde y se
-     corta si el cabezal o el driver tienen el mínimo desfase. */
-  .ticket { width: calc(${settings.paperWidthMm}mm - 6mm); margin: 0 auto; padding: 3mm; }
+  /* El ticket se ancla a la izquierda en vez de centrarse: en la práctica
+     el cabezal de estas térmicas arranca pegado al borde físico izquierdo
+     del rollo, no centrado, así que un margen simétrico igual no evita que
+     el lado derecho se corte. Se deja un colchón grande (~12mm) libre a la
+     derecha, que queda en blanco sin imprimir nada — inofensivo frente a
+     perder el último carácter de cada línea. */
+  .ticket { width: calc(${settings.paperWidthMm}mm - 14mm); margin: 0 0 0 2mm; padding: 2mm; }
   h1 { font-size: 15px; text-align: center; margin: 0 0 2px; }
   .center { text-align: center; }
   .muted { color: #000; }
