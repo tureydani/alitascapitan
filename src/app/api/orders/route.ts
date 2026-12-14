@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     if (search) {
       const asId = Number(search);
       if (Number.isInteger(asId) && String(asId) === search) {
-        where.id = asId;
+        where.OR = [{ id: asId }, { dailyNumber: asId }];
       } else {
         where.OR = [
           { guestName: { contains: search, mode: "insensitive" } },

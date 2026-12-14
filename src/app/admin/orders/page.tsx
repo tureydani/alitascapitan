@@ -152,7 +152,7 @@ export default function OrdersAdminPage() {
                 className={`text-left bg-[var(--color-surface)] rounded-2xl border-2 ${style.border} shadow-sm p-4 active:scale-[0.97] transition-transform`}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-2xl font-bold text-[var(--color-text)]">#{o.id}</span>
+                  <span className="text-2xl font-bold text-[var(--color-text)]">#{o.dailyNumber ?? o.id}</span>
                   <span
                     className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${style.badgeBg} ${style.badgeText}`}
                   >
@@ -190,7 +190,7 @@ export default function OrdersAdminPage() {
 
       <SlideOver
         isOpen={openOrderId !== null}
-        title={openOrderId ? `Pedido #${openOrderId}` : ""}
+        title={openOrderId ? "Pedido" : ""}
         onClose={() => setOpenOrderId(null)}
       >
         {openOrderId !== null && <OrderDetailPanel orderId={openOrderId} onChanged={load} />}
