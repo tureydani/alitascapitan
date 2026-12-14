@@ -15,6 +15,15 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function orderCode(order: Order): string {
+  if (order.dailyNumber === null) return `V-${String(order.id).padStart(6, "0")}`;
+  const d = new Date(order.createdAt);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yy = String(d.getFullYear() % 100).padStart(2, "0");
+  return `V-${dd}${mm}${yy}-${String(order.dailyNumber).padStart(3, "0")}`;
+}
+
 /**
  * Builds a self-contained receipt HTML document and sends it to the
  * browser's print dialog in a new window. This is the only printing method
@@ -91,7 +100,7 @@ export function printReceipt(order: Order, settings: Settings): void {
       ${settings.showBusinessPhone && settings.businessPhone ? `<p class="center muted">${escapeHtml(settings.businessPhone)}</p>` : ""}
       <p class="center section-title">COMPROBANTE DE VENTA</p>
       <div class="divider"></div>
-      <div class="row"><span>N.º Venta</span><span>V-${String(order.id).padStart(6, "0")}</span></div>
+      <div class="row"><span>N.º Venta</span><span>${orderCode(order)}</span></div>
       <div class="row"><span>Fecha</span><span>${createdAt.toLocaleDateString("es-BO")}</span></div>
       <div class="row"><span>Hora</span><span>${createdAt.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</span></div>
       ${settings.showClientName ? `<div class="row"><span>Cliente</span><span>${escapeHtml(clientName)}</span></div>` : ""}
@@ -123,7 +132,7 @@ export function printReceipt(order: Order, settings: Settings): void {
       <p class="center copy-label">COPIA RECEPCIÓN</p>
       <p class="center section-title">NOTA DE RECEPCIÓN</p>
       <div class="divider"></div>
-      <div class="row"><span>N.º Venta</span><span>V-${String(order.id).padStart(6, "0")}</span></div>
+      <div class="row"><span>N.º Venta</span><span>${orderCode(order)}</span></div>
       <div class="row"><span>Hora</span><span>${createdAt.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</span></div>
       ${settings.showClientName ? `<div class="row"><span>Cliente</span><span>${escapeHtml(clientName)}</span></div>` : ""}
       ${settings.showOrderType ? `<div class="row"><span>Tipo de pedido</span><span>${orderTypeLabel[order.orderType]}</span></div>` : ""}
@@ -141,7 +150,7 @@ export function printReceipt(order: Order, settings: Settings): void {
 <html>
 <head>
 <meta charset="utf-8" />
-<title>Comprobante V-${String(order.id).padStart(6, "0")}</title>
+<title>Comprobante ${orderCode(order)}</title>
 <style>
   /* Fuerza el tamaño de página al ancho real del rollo térmico. Sin esto,
      el navegador usa el tamaño de papel configurado en el driver de Windows
