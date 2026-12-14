@@ -189,8 +189,13 @@ export function printReceipt(order: Order, settings: Settings): void {
      bajar junto con el nombre. min-width: 0 deja que el nombre se achique
      y envuelva en vez de forzar al precio a su propia línea siempre, y
      margin-left: auto lo mantiene pegado a la derecha tanto si comparte
-     línea con el nombre como si queda en una línea propia. */
-  .item-row { flex-wrap: wrap; }
+     línea con el nombre como si queda en una línea propia. align-items:
+     flex-end es necesario además de flex-wrap: por defecto los elementos
+     flex se estiran (stretch) a la altura de la fila, y el precio (una
+     sola línea) queda anclado arriba de esa caja estirada, es decir junto
+     a la PRIMERA línea del nombre en vez de la última; flex-end hace que
+     el precio se ubique al final de la fila, junto al renglón final. */
+  .item-row { flex-wrap: wrap; align-items: flex-end; }
   .item-row .item-name { min-width: 0; }
   .item-row .item-price { margin-left: auto; white-space: nowrap; }
   .note { padding-left: 8px; font-size: 11px; color: #000; }
