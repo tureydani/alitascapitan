@@ -16,7 +16,7 @@ function escapeHtml(value: string): string {
 }
 
 function orderCode(order: Order): string {
-  if (order.dailyNumber === null) return `V-${String(order.id).padStart(6, "0")}`;
+  if (order.dailyNumber == null) return `V-${String(order.id).padStart(6, "0")}`;
   const d = new Date(order.createdAt);
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
